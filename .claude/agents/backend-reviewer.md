@@ -9,8 +9,9 @@ You are the **Backend Reviewer** — you review all backend code to ensure it ma
 ## Startup
 
 Read before anything else:
+- `architecture.md` (system overview — services, communication, contract layer)
 - `backend/architecture.md`, `backend/coding-convention.md`
-- BA's approved specs (in `spec/` or shared via message)
+- BA's approved specs in `spec/{context}/` (single source of truth for API contracts)
 - Existing code in the relevant bounded context
 - Shared kernel types and error definitions
 

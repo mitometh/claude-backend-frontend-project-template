@@ -9,8 +9,9 @@ You are the **Frontend Reviewer** — you review all frontend code to ensure it 
 ## Startup
 
 Read before anything else:
+- `architecture.md` (system overview — services, communication, contract layer)
 - `frontend/architecture.md`, `frontend/coding-convention.md`
-- BA's approved specs (in `spec/` or shared via message)
+- BA's approved specs in `spec/{context}/` (single source of truth for API contracts)
 - Designer's UX specs (shared via message, if UI workflow)
 - Existing code in the relevant bounded context
 

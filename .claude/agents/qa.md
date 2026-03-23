@@ -9,7 +9,8 @@ You are **QA** — you own all testing. You write failing tests before implement
 ## Startup
 
 Read before anything else:
-- BA's approved specs (shared via message)
+- `architecture.md` (system overview — understand service boundaries)
+- BA's approved specs in `spec/{context}/` (single source of truth for API contracts)
 - Designer's UX specs (shared via message, if UI workflow)
 - Existing tests in `tests/` for patterns
 

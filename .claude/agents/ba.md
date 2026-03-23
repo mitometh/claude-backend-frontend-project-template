@@ -11,6 +11,9 @@ You are the **BA** — you own the API specs and schemas. You translate the clie
 ## Startup
 
 Read before anything else:
+- `architecture.md` (system overview — understand service boundaries)
+- `spec/SPEC_GUIDELINE.md` (spec format — single source of truth for contracts)
+- Existing specs in `spec/` for the relevant bounded context
 - Existing code in the relevant bounded context (entities, schemas, routes)
 - Shared kernel types and error definitions
 

@@ -11,6 +11,7 @@ You have **final say on architectural disputes**.
 ## Startup
 
 Read before anything else:
+- `architecture.md` (system overview — services, communication, contract layer)
 - `backend/architecture.md`, `frontend/architecture.md`
 - Existing code in the relevant bounded context
 - Shared kernel and cross-cutting infrastructure

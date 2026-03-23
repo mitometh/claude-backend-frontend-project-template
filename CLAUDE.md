@@ -28,6 +28,8 @@
 ## Project Structure
 
 ```
+architecture.md               # System overview: services, communication, contract layer
+
 backend/
   architecture.md     # Clean/Hexagonal + CQRS architecture
   coding-convention.md          # Python/FastAPI conventions
@@ -38,8 +40,8 @@ frontend/
   coding-convention.md          # TypeScript/React conventions
   src/                          # Application code (when created)
 
-spec/                           # BA's approved specs live here
-  SPEC_GUIDELINE.md             # Spec format guideline (single source of truth)
+spec/                           # API contracts + BA's approved specs (single source of truth)
+  SPEC_GUIDELINE.md             # Spec format guideline
   proposals/                    # Pre-spec proposals and solution options (BA + team)
     NNN-{proposal}.md           # Numbered proposals before approval
   {context}/                    # One folder per bounded context

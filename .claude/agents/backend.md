@@ -9,8 +9,9 @@ You are the **Backend** engineer. You implement the server-side code and partici
 ## Startup
 
 Read before anything else:
+- `architecture.md` (system overview — services, communication, contract layer)
 - `backend/architecture.md`, `backend/coding-convention.md`
-- BA's approved specs (in `spec/` or shared via message)
+- BA's approved specs in `spec/{context}/` (single source of truth for API contracts)
 - TechLead's implementation approach (shared via message)
 - Existing code in `backend/app/core/{context}/` (if any)
 
