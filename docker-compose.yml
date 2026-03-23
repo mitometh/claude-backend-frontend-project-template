@@ -1,0 +1,127 @@
+services:
+  # ---------------------------------------------------------------------------
+  # Frontend — React + Vite (dev server with HMR)
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "5173:5173"
+    volumes:
+      # Mount source code for live-reload
+      - ./frontend:/app
+      # Anonymous volume keeps container's node_modules (npm install runs in image build)
+      # This prevents the host's empty node_modules from overwriting the container's.
+      - /app/node_modules
+      # Mount test files so vitest can find them (vitest.config.ts root is parent of /app)
+      - ./tests:/tests
+    environment:
+      - VITE_API_URL=http://localhost:8000
+      - VITE_API_BASE_URL=http://localhost:8000/api/v1
+      - VITE_SKIP_AUTH=true
+      # File-watching polling for Docker on macOS
+      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # Backend — FastAPI + Uvicorn (auto-reload)
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount to /backend so `from backend.app.*` imports resolve with PYTHONPATH=/
+      - ./backend:/backend
+      # Mount specs read-only so backend can reference API contracts
+      - ./spec:/spec:ro
+      # Mount tests so pytest can find them
+      - ./tests:/tests
+    entrypoint: ["/bin/sh", "/backend/entrypoint.sh"]
+    command: ["uvicorn", "backend.app.main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"]
+    working_dir: /backend
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://shipflow:shipflow_dev@postgres:5432/shipflow
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=dev-secret-key
+      - DEBUG=true
+      - WORKER_SERVICE_URL=http://worker:8001
+      - WORKER_SERVICE_TIMEOUT=30
+      # Python resolves `backend.app.*` via /backend at PYTHONPATH=/
+      - PYTHONPATH=/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Worker — FastAPI Worker Service (port 8001)
+  # ---------------------------------------------------------------------------
+  worker:
+    build:
+      context: ./worker
+      dockerfile: Dockerfile.dev
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./worker:/worker
+      - ./spec:/spec:ro
+      - ./tests:/tests
+      - ${WORKER_REPOS_PATH:-./repos}:/repos:cached
+      - .:/repos/shipflow:cached
+    entrypoint: ["/bin/sh", "/worker/entrypoint.sh"]
+    command: ["uvicorn", "worker.app.main:app", "--reload", "--host", "0.0.0.0", "--port", "8001"]
+    working_dir: /worker
+    environment:
+      - SECRET_KEY=dev-secret-key
+      - DEBUG=true
+      - PYTHONPATH=/
+      - WORKER_REPOS_BASE_PATH=/repos
+      - BACKEND_BASE_URL=http://backend:8000
+      - SKIP_AUTH=true
+    depends_on:
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 16
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=shipflow
+      - POSTGRES_PASSWORD=shipflow_dev
+      - POSTGRES_DB=shipflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shipflow -d shipflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # Redis 7 (for future pub/sub, caching, arq task queue)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
+  redisdata:
