@@ -55,7 +55,16 @@ Rules:
   - Designer challenges from UX perspective
   - SILENCE IS NOT CONSENT — every participant must APPROVE or CHALLENGE
   - Challenge → DEFEND or ADJUST → iterate until resolved
-  - TechLead consults Architect for final say on architectural disputes
+
+TIMEBOX RULE (per-issue):
+  - After 2 CHALLENGE/DEFEND rounds without resolution on the SAME issue:
+    → Coordinator flags the dispute to TechLead
+    → TechLead escalates to Architect
+    → Architect issues binding decision
+    → TechLead relays decision — participants must ADJUST or APPROVE
+  - The 2-round count resets per issue (a review may have multiple disputes)
+  - Scope: architectural/technical disputes go to Architect
+           product/scope disputes go to PM/client
 
 DESIGN REVIEW GATE: Every participant has explicitly approved.
 Specs and UX specs are now LOCKED.
@@ -80,7 +89,21 @@ Coordinator spawns:
   - Frontend → implements UI (skip if --scope api)
 
 Backend and Frontend work in parallel.
+
+CONTRACT CHECKPOINT (full and ui scope only):
+  When Backend reports first endpoints available:
+  - Coordinator prompts Backend: "Confirm API endpoints available and returning spec shapes"
+  - Coordinator prompts Frontend: "Confirm API consumption works against real backend"
+  - If contract mismatch detected → flag to responsible party immediately
+  - This is a sync point, NOT a gate — it does not block, it catches mismatches early
+  - Backend and Frontend continue building after checkpoint
+
 Both must run /devops-verify before reporting done.
+
+TECH DEBT LOGGING:
+  During Build, any agent may log tech debt items to spec/proposals/DEBT-NNN-{description}.md
+  Format: description, severity (LOW/MEDIUM/HIGH), owner suggestion, discovered during Build
+  Tech debt items CANNOT block gates — they are logged for future resolution
 
 GREEN GATE: All tests pass + devops verified.
 ```
@@ -95,14 +118,47 @@ GREEN GATE: All tests pass + devops verified.
 CODE REVIEW GATE: Backend Reviewer + Frontend Reviewer + TechLead all PASS.
 ```
 
+### Phase 5.5: Tech Debt Collection
+```
+  Coordinator collects any TECH-DEBT items logged during Build and Code Review.
+  Tech debt items are observations, not blockers — they cannot delay shipping.
+  TechLead classifies severity (LOW/MEDIUM/HIGH) for items without classification.
+  Items saved to spec/proposals/DEBT-NNN-{description}.md for future /team-groom or /team-retro.
+```
+
 ### Phase 6: Ship
 ```
   - QA → final e2e validation + /devops-verify all
   - DocWriter → writes documentation
 
+ROLLBACK CHECKLIST (Coordinator verifies with TechLead before QA issues final verdict):
+  - [ ] Migration reversible? (alembic downgrade tested, or no migration)
+  - [ ] Feature flag available? (required for schema-change scope, recommended for all)
+  - [ ] Can revert without data loss? (TechLead confirms revert path)
+  - [ ] Frontend handles old API shape during rollback window? (if applicable)
+  For schema-change scope: ALL items are mandatory.
+  For other scopes: all items required (answer may be "N/A — no migration" etc.)
+
 If QA finds issues → back to implementers → re-verify.
 
-SHIP GATE: QA PASS → feature complete.
+DEFINITION OF DONE — Final audit before SHIP GATE (Coordinator checks).
+Each item must record a named confirmer (e.g., "Green Gate — QA confirmed YYYY-MM-DD"), not just a checkbox:
+  - [ ] Discovery Gate passed — requirements verified by client
+  - [ ] Specs complete and locked (BA + Designer if UI)
+  - [ ] Design Review Gate passed — every participant explicitly approved
+  - [ ] Implementation approach drafted (TechLead + Architect)
+  - [ ] All tests written and initially failing (Red Gate)
+  - [ ] All tests passing (Green Gate)
+  - [ ] /devops-verify passed (Backend + Frontend)
+  - [ ] Code Review Gate passed — Backend Reviewer + Frontend Reviewer + TechLead all approved
+  - [ ] Rollback checklist completed
+  - [ ] QA final validation passed
+  - [ ] /devops-verify all passed
+  - [ ] Documentation written (DocWriter)
+  - [ ] No unresolved TECH-DEBT items at HIGH severity without TechLead acknowledgment
+  - [ ] No TODO/FIXME in shipped code
+
+SHIP GATE: DoD complete + QA PASS → feature complete.
 ```
 
 ## Schema-Change Mode (Extra Scrutiny)
@@ -120,13 +176,17 @@ When `--scope schema-change`:
 - [ ] **Discovery**: requirements verified by client (multi-choice)
 - [ ] BA specs complete
 - [ ] Designer UX specs complete (if UI)
-- [ ] **Design Review**: every participant explicitly approved
+- [ ] **Design Review**: every participant explicitly approved (timebox enforced)
 - [ ] TechLead + Architect approach drafted
 - [ ] QA tests written and all failing (Red Gate)
 - [ ] Backend done + devops verified (if API)
 - [ ] Frontend done + devops verified (if UI)
+- [ ] Contract checkpoint passed (if full/ui scope)
 - [ ] All tests passing (Green Gate)
+- [ ] Tech debt items logged (if any)
 - [ ] **Code Review**: Backend Reviewer + Frontend Reviewer + TechLead all PASS
+- [ ] Rollback checklist completed
 - [ ] QA final validation PASS
 - [ ] `/devops-verify all` passed
 - [ ] DocWriter docs complete
+- [ ] **Definition of Done**: all items verified by Coordinator

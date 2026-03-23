@@ -25,14 +25,25 @@ Read before anything else:
    - Identify ambiguities, gaps, edge cases, hidden assumptions
    - Discuss technical feasibility and complexity
    - Surface requirements the client may not have considered
-3. Prepare **multi-choice questions** for the client:
+3. **Solicit QA edge-case input** (before finalizing questions):
+   - Message QA: "Here are the requirements. What edge cases would you want to test?"
+   - QA responds with edge-case scenarios (concurrent actions, validation boundaries, error states, data limits)
+   - Incorporate relevant edge cases into your multi-choice questions
+   - This is a one-round exchange — QA provides input, BA decides what to include
+4. Prepare **multi-choice questions** for the client:
    - Each question addresses one ambiguity or decision point
    - Provide 2-4 concrete options (A, B, C, D) with brief explanation of each
    - Include a "Other (please specify)" option when appropriate
    - Group questions by theme (scope, behavior, edge cases, priorities)
-4. Send questions to PM → PM presents to client → client answers
-5. Incorporate answers into requirements understanding
-6. If answers reveal new ambiguities → prepare follow-up questions (max 2 rounds)
+   - **Edge-case coverage checklist** — ensure questions cover:
+     - [ ] Concurrent/duplicate actions (what if user submits twice?)
+     - [ ] Validation boundaries (min/max values, empty inputs, special characters)
+     - [ ] Error states (network failure, partial failure, timeout)
+     - [ ] Data limits (pagination, large datasets, rate limiting)
+     - [ ] Authorization edge cases (who can do what, ownership boundaries)
+5. Send questions to PM → PM presents to client → client answers
+6. Incorporate answers into requirements understanding
+7. If answers reveal new ambiguities → prepare follow-up questions (max 2 rounds)
 
 **Question format:**
 ```
@@ -68,6 +79,7 @@ Read before anything else:
 ## Communication
 
 ```
+ba → qa: Here are the requirements for [feature]. What edge cases would you want covered in tests?
 ba → techlead: Here are the requirements. Let's discuss before I write questions for client.
 ba → coordinator: Discovery questions ready. Please have PM present to client.
 ba → coordinator: Requirements verified. Starting spec draft.

@@ -3,13 +3,13 @@
 ## Roles
 
 - **Client** — The human (Tuan). Provides requirements, answers multi-choice questions, approves direction. Does NOT manage the process.
-- **PM** — The main conversation (Claude). Receives client requirements, orchestrates the agent team via `/team-build`, `/team-fix`, `/team-refactor`. Spawns agents, presents client questions, relays answers, tracks progress, reports back to client.
+- **PM** — The main conversation (Claude). Receives client requirements, orchestrates the agent team via `/team-build`, `/team-fix`, `/team-refactor`, `/team-spike`, `/team-groom`, `/team-retro`. Spawns agents, presents client questions, relays answers, tracks progress, reports back to client.
 
 ---
 
 ## Hard Rules
 
-1. **Always use team workflow** — PM never writes code directly. Use `/team-build`, `/team-fix`, or `/team-refactor` to spawn the correct agent team.
+1. **Always use team workflow** — PM never writes code directly. Use `/team-build`, `/team-fix`, `/team-refactor`, `/team-spike`, `/team-groom`, or `/team-retro` to spawn the correct agent team.
 2. **Docker Compose only** — All test, lint, build, and dev commands run via `docker compose exec`. Never use local `pytest`, `npm`, `npx`, `python`, `ruff`, `vitest`, or any tool on the host machine.
 3. **Discovery first, spec second, tests third, code last** — No specs before client verification. No code before BA's approved specs. No implementation before QA's failing tests. Spec is the single source of truth — fix impl to match spec, never the reverse.
 4. **Every gate must pass** — Discovery Gate → Design Review → Red Gate → Green Gate → Code Review Gate → Ship Gate. No skipping.
@@ -78,7 +78,7 @@ See `backend/coding-convention.md` and `frontend/coding-convention.md` for full 
 | **Frontend** | Implements React components, pages, integrations | Design Review: challenge |
 | **Backend Reviewer** | Reviews backend code for spec compliance and quality | Code Review: backend half |
 | **Frontend Reviewer** | Reviews frontend code for spec compliance and UX adherence | Code Review: frontend half |
-| **QA** | Owns all testing (TDD Red/Green + final validation) | Ship Gate: final verdict |
+| **QA** | Owns all testing (TDD Red/Green + final validation) | Discovery: edge-case input (one-round, BA-solicited). Ship Gate: final verdict |
 | **DocWriter** | Owns all documentation | Ship: writes docs after Code Review passes |
 | **Coordinator** | Orchestrates workflow, facilitates reviews | Enforces gates + silence-is-not-consent |
 
@@ -143,13 +143,35 @@ docker compose up -d --build              # Rebuild and restart all
 | UI-only (existing APIs) | `/team-build --scope ui` | ba, designer, techlead, architect, frontend, frontend-reviewer, qa, docwriter, coordinator |
 | Schema change (HIGH RISK) | `/team-build --scope schema-change` | ba, designer, techlead, architect, backend, frontend, backend-reviewer, frontend-reviewer, qa, docwriter, coordinator |
 | Bug fix | `/team-fix` | ba, techlead, architect, qa, coordinator, + backend/frontend + backend-reviewer/frontend-reviewer |
+| Critical bug fix | `/team-fix --severity critical` | Same as bug fix + mandatory post-mortem, compressed review |
 | Refactor | `/team-refactor` | ba, techlead, architect, qa, coordinator, + backend/frontend + backend-reviewer/frontend-reviewer |
+| Technical spike | `/team-spike` | ba, techlead, architect, coordinator |
+| Backlog refinement | `/team-groom` | ba, techlead, coordinator |
+| Retrospective | `/team-retro` | coordinator + all agents from completed workflow (PM-triggered, optional) |
 
 ### Workflow Phases (Standard Feature)
 ```
-Discovery (verify requirements) → Spec → Design Review (debate)
-→ Plan (approach + failing tests) → Build
-→ Code Review (backend + frontend + architecture) → Ship (QA + docs)
+Discovery (verify requirements) → Spec → Design Review (debate, 2-round timebox)
+→ Plan (approach + failing tests) → Build (contract checkpoint mid-build)
+→ Code Review (backend + frontend + architecture) → Ship (rollback + DoD + QA + docs)
+```
+
+### Workflow Phases (Spike)
+```
+Define (research question) → Research (domain + technical)
+→ Document (findings + options) → Decision (client: build/defer/reject)
+```
+
+### Workflow Phases (Groom)
+```
+Analyze (complexity + dependencies) → Map (risk + ordering)
+→ Present (client prioritizes backlog)
+```
+
+### Workflow Phases (Retro — optional, PM-triggered)
+```
+Collect (agent input) → Synthesize (PM summary)
+→ Present (client decides action items)
 ```
 
 ---
@@ -167,6 +189,7 @@ Phase 1: Spec
   BA drafts specs, Designer drafts UX specs (parallel)
 
 Phase 2: Design Review
+  Timebox: 2 CHALLENGE/DEFEND rounds per issue, then Architect escalation
   DESIGN REVIEW GATE — every participant explicitly approved
 
 Phase 3: Plan
@@ -175,6 +198,8 @@ Phase 3: Plan
 
 Phase 4: Build
   Backend + Frontend implement (parallel)
+  Contract checkpoint: mid-build API sync (full/ui scope)
+  Tech debt logging: agents log items to spec/proposals/DEBT-NNN-*.md
   GREEN GATE — all tests pass + /devops-verify
 
 Phase 5: Code Review
@@ -184,9 +209,11 @@ Phase 5: Code Review
   CODE REVIEW GATE — all three approve
 
 Phase 6: Ship
+  Rollback checklist: migration reversible, feature flag, revert path
   QA final validation + /devops-verify all
   DocWriter writes documentation
-  SHIP GATE — QA PASS → done
+  Definition of Done: Coordinator audits all prior gates with named confirmers
+  SHIP GATE — DoD complete + QA PASS → done
 ```
 
 ---
@@ -197,8 +224,11 @@ Phase 6: Ship
 | Skill | Purpose |
 |---|---|
 | `/team-build` | Build features (full, api, ui, schema-change) |
-| `/team-fix` | Fix bugs |
+| `/team-fix` | Fix bugs (normal or `--severity critical`) |
 | `/team-refactor` | Refactor with behavior lock |
+| `/team-spike` | Timeboxed research before complex features |
+| `/team-groom` | Backlog refinement (complexity, dependencies, priority) |
+| `/team-retro` | Post-ship retrospective (optional, PM-triggered) |
 
 ### Agent Skills
 | Skill | Agent | Purpose |
